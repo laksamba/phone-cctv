@@ -1,0 +1,15 @@
+[package]
+name = "phone-cctv"
+version = "0.1.0"
+edition = "2021"
+description = "Turn old Android phones into a multi-camera motion-detecting CCTV system"
+
+[dependencies]
+anyhow = "1"                 # easy error handling
+ureq = "2"                   # small blocking HTTP client (camera streams, Telegram)
+image = { version = "0.24", default-features = false, features = ["jpeg"] }  # JPEG decode/encode only
+chrono = "0.4"               # wall-clock time for file names and logs
+ctrlc = "3"                  # catch Ctrl+C so recordings are closed cleanly
+
+[profile.release]
+opt-level = 3

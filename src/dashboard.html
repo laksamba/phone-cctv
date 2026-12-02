@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phone CCTV</title>
+    <style>
+      :root {
+        --bg: #0f1216;
+        --panel: #171b21;
+        --line: #262c35;
+        --text: #e6e9ee;
+        --muted: #8a94a3;
+        --ok: #3fb950;
+        --bad: #f85149;
+        --warn: #d29922;
+        --accent: #58a6ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0;
+        letter-spacing: 0.3px;
+      }
+      h1 span {
+        color: var(--accent);
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      main {
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 16px;
+      }
+      .cam {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .cam.motion {
+        border-color: var(--bad);
+        box-shadow: 0 0 0 1px var(--bad);
+      }
+      .view {
+        position: relative;
+        aspect-ratio: 4/3;
+        background: #000;
+        display: grid;
+        place-items: center;
+      }
+      .view img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .view .off {
+        position: absolute;
+        color: var(--muted);
+      }
+      .badges {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        gap: 6px;
+      }
+      .badge {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.65);
+        letter-spacing: 0.5px;
+      }
+      .badge.live {
+        color: var(--ok);
+      }
+      .badge.offline {
+        color: var(--muted);
+      }
+      .badge.mot {
+        background: var(--bad);
+        color: #fff;
+      }
+      .badge.rec {
+        color: var(--bad);
+      }
+      .badge.rec::before {
+        content: "● ";
+        animation: blink 1s infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.2;
+        }
+      }
+      .info {
+        padding: 10px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .info b {
+        font-size: 15px;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .rec-toggle {
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 6px 10px;
+        color: var(--muted);
+        background: #101419;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .rec-toggle.on {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      .rec-toggle:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .stats {
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 28px 0 10px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--panel);
+      }
+      th,
+      td {
+        padding: 8px 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 12px;
+      }
+      td img {
+        height: 42px;
+        border-radius: 4px;
+        display: block;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .empty {
+        color: var(--muted);
+        padding: 16px;
+      }
+      .disk {
+        width: 120px;
+        height: 6px;
+        background: var(--line);
+        border-radius: 3px;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+      }
+      .disk i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      @media (max-width: 480px) {
+        main {
+          padding: 12px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>📹 Phone <span>CCTV</span></h1>
+      <div class="meta">
+        <span id="uptime">uptime –</span>
+        <span
+          >disk <span class="disk"><i id="diskbar" style="width: 0"></i></span>
+          <span id="disk">–</span></span
+        >
+      </div>
+    </header>
+    <main>
+      <div class="grid" id="grid"></div>
+      <h2>Recent recordings</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Snapshot</th>
+              <th>Camera</th>
+              <th>Time</th>
+              <th>Size</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recs">
+            <tr>
+              <td colspan="5" class="empty">No recordings yet</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+    <script>
+      const grid = document.getElementById("grid");
+      const cards = {};
+      const fmtBytes = (b) =>
+        b > 1e9
+          ? (b / 1e9).toFixed(2) + " GB"
+          : b > 1e6
+            ? (b / 1e6).toFixed(1) + " MB"
+            : (b / 1e3).toFixed(0) + " KB";
+      const fmtTime = (s) => {
+        const h = Math.floor(s / 3600),
+          m = Math.floor((s % 3600) / 60);
+        return h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+      };
+
+      function card(c) {
+        const el = document.createElement("div");
+        el.className = "cam";
+        el.innerHTML = `
+    <div class="view">
+      <span class="off">connecting…</span>
+      <img alt="">
+      <div class="badges"></div>
+    </div>
+    <div class="info">
+      <b></b>
+      <div class="controls">
+        <div class="stats"></div>
+        <button class="rec-toggle" type="button" aria-pressed="false">REC OFF</button>
+      </div>
+    </div>`;
+        el.querySelector("b").textContent = c.name;
+        const toggle = el.querySelector(".rec-toggle");
+        toggle.addEventListener("click", () => setRecording(c.name, toggle));
+        el.querySelector("img").src =
+          `/cam/${encodeURIComponent(c.name)}/stream`;
+        grid.appendChild(el);
+        return el;
+      }
+
+      async function setRecording(name, button) {
+        const enable = button.dataset.enabled !== "true";
+        button.disabled = true;
+        button.textContent = enable ? "STARTING…" : "STOPPING…";
+        try {
+          const response = await fetch(
+            `/api/cameras/${encodeURIComponent(name)}/recording/${enable ? "on" : "off"}`,
+            { method: "POST" },
+          );
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          button.dataset.error = "false";
+          await status();
+        } catch (e) {
+          button.dataset.error = "true";
+          button.textContent = "REC ERROR";
+          button.title = "Could not change recording state. Click to retry.";
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function status() {
+        try {
+          const s = await (await fetch("/api/status")).json();
+          document.getElementById("uptime").textContent =
+            "uptime " + fmtTime(s.uptime);
+          document.getElementById("disk").textContent =
+            `${fmtBytes(s.disk_used)} / ${fmtBytes(s.disk_max)}`;
+          document.getElementById("diskbar").style.width =
+            Math.min(100, (s.disk_used / s.disk_max) * 100) + "%";
+          for (const c of s.cameras) {
+            const el = (cards[c.name] ||= card(c));
+            el.classList.toggle("motion", c.motion);
+            const toggle = el.querySelector(".rec-toggle");
+            toggle.dataset.enabled = c.record_enabled;
+            if (toggle.dataset.error !== "true" && !toggle.disabled) {
+              toggle.classList.toggle("on", c.record_enabled);
+              toggle.textContent = c.record_enabled ? "REC ON" : "REC OFF";
+              toggle.setAttribute("aria-pressed", c.record_enabled);
+              toggle.title = c.record_enabled
+                ? "Recording is enabled for this camera"
+                : "Click to enable recording for this camera";
+            }
+            const img = el.querySelector("img");
+            el.querySelector(".off").style.display = c.connected ? "none" : "";
+            img.style.visibility = c.connected ? "visible" : "hidden";
+            // reconnect the live stream if the camera came back
+            if (c.connected && el.dataset.was === "false")
+              img.src = img.src.split("?")[0] + "?t=" + Date.now();
+            el.dataset.was = c.connected;
+            el.querySelector(".badges").innerHTML =
+              (c.connected
+                ? '<span class="badge live">LIVE</span>'
+                : '<span class="badge offline">OFFLINE</span>') +
+              (c.motion ? '<span class="badge mot">OBJECT</span>' : "") +
+              (c.recording ? '<span class="badge rec">REC</span>' : "");
+            el.querySelector(".stats").innerHTML =
+              `${c.width}×${c.height} · ${c.fps} fps · ${c.mb} MB<br>` +
+              `events ${c.events} · dropped ${c.dropped} · reconnects ${c.reconnects}`;
+          }
+        } catch (e) {
+          /* server restarting: try again next tick */
+        }
+      }
+
+      async function recordings() {
+        try {
+          const list = await (await fetch("/api/recordings")).json();
+          const tb = document.getElementById("recs");
+          if (!list.length) return;
+          tb.innerHTML = list
+            .map((r) => {
+              const base = r.file.replace(/\.avi$/, "");
+              const cam = base.split("_")[0];
+              const when = new Date(r.time * 1000).toLocaleString();
+              return `<tr>
+        <td><a href="/rec/${r.day}/${base}.jpg" target="_blank"><img src="/rec/${r.day}/${base}.jpg" loading="lazy" alt=""></a></td>
+        <td>${cam}</td><td>${when}</td><td>${fmtBytes(r.size)}</td>
+        <td><a href="/rec/${r.day}/${r.file}">Download</a></td></tr>`;
+            })
+            .join("");
+        } catch (e) {}
+      }
+
+      status();
+      recordings();
+      setInterval(status, 1500);
+      setInterval(recordings, 8000);
+    </script>
+  </body>
+</html>
